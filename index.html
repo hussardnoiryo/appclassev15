@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outils numériques pour la classe</title>
-<!-- Icône de l'appli (raccourci sur l'écran d'accueil / favicon) : les fichiers icon.svg, icon-192.png, icon-512.png,
+<!-- Icône de l'appli (raccourci sur l'écran d'accueil / favicon) : les fichiers icon-192.png, icon-512.png, icon-maskable-512.png,
      apple-touch-icon.png et manifest.webmanifest doivent être dans le même dossier que cette page -->
-<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -73,11 +72,13 @@ a.leaf:hover .lt{text-decoration:underline;text-decoration-color:var(--accent);t
 header.top{cursor:pointer;flex-wrap:nowrap;padding:10px 14px}
 header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .brand{min-width:0;font-size:1.1rem;line-height:1.2}
+.logo{width:38px;height:38px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
 .ibtn{width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:1.15rem;flex:none}
 .chip-d{display:none}
 @media(min-width:640px){
   header.top{padding:14px 20px}
   .brand{font-size:1.3rem}
+  .logo{width:46px;height:46px}
   .chip-d{display:inline-block}
 }
 .priv{display:inline-block;background:#fff0f3;color:#d92d4f;border:1px solid #f6b4c1;font-weight:700;font-size:.75rem;padding:2px 10px;border-radius:999px;margin-left:8px;white-space:nowrap}
@@ -93,6 +94,7 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .bloc-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .bloc-head h4{margin:0;flex:1;font-size:1rem;font-weight:600}
 .grow{flex:1}
+.bloc.is-masque{border-style:dashed;opacity:.65}
 .liens{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin-bottom:2px}
 .bloc>.btn{margin-top:10px}
 @media(min-width:640px){
@@ -195,7 +197,7 @@ dialog::backdrop{background:rgba(31,35,64,.5)}
 </head>
 <body>
 <header class="top" data-act="collapse" title="Revenir à l'index">
-  <div class="brand" role="button" tabindex="0" aria-label="Outils numériques pour la classe : revenir à l'index"><span>✨</span><span>Outils numériques pour la classe</span></div>
+  <div class="brand" role="button" tabindex="0" aria-label="Outils numériques pour la classe : revenir à l'index"><img class="logo" src="logo.png" alt="" width="40" height="40" onerror="this.replaceWith(document.createTextNode('✨'))"><span>Outils numériques pour la classe</span></div>
   <div class="actions" id="actions"></div>
 </header>
 
@@ -216,8 +218,8 @@ dialog::backdrop{background:rgba(31,35,64,.5)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ============ CONFIGURATION SUPABASE (à remplacer) ============ */
-const SUPABASE_URL = "https://sipewpaczrawlpgajylg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_0A0Jgh1qH7jH5YaFlnEWew_bsKn20hF";
+const SUPABASE_URL = "https://VOTRE-PROJET.supabase.co";
+const SUPABASE_KEY = "VOTRE_CLE_ANON_PUBLIQUE";
 /* ================================================================ */
 
 const configured = !SUPABASE_URL.includes("VOTRE-PROJET") && !SUPABASE_KEY.includes("VOTRE_CLE");
@@ -322,7 +324,7 @@ function siblings(t, id){
 
 /* ---------- rendu ---------- */
 function ctlHTML(t, id, move = true){
-  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
+  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
 }
 
 function renderHeader(){
@@ -368,8 +370,8 @@ function blocHTML(b){
   const liens = state.liens.filter(l => l.bloc_id === b.id);
   const n = Math.min(liens.length, 3) || 1;
   const head = (b.titre || state.admin)
-    ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
-  return `<div class="bloc n${n}">${head}
+    ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
+  return `<div class="bloc n${n}${b.masque ? " is-masque" : ""}">${head}
     <div class="liens">${liens.map(lienHTML).join("")}</div>
     ${state.admin ? `<button class="btn small ghost" data-act="add-lien" data-id="${b.id}">+ Lien</button>` : ""}
   </div>`;
@@ -422,7 +424,7 @@ function pageHTML(c){
   const s = state.sous.find(x => x.id === c.sous_matiere_id);
   const m = state.matieres.find(x => x.id === (s ? s.matiere_id : c.matiere_id));
   let blocs = state.blocs.filter(b => b.competence_id === c.id);
-  if (!state.admin) blocs = blocs.filter(b => state.liens.some(l => l.bloc_id === b.id));
+  if (!state.admin) blocs = blocs.filter(b => !b.masque && state.liens.some(l => l.bloc_id === b.id));
   const col = c.couleur_texte ? ` style="color:${safeColor(c.couleur_texte)}"` : "";
   const pfx = c.prefixe ? `<span class="pfx">${esc(c.prefixe)}</span>` : "";
   return `<div class="page" style="--accent:${safeColor(m?.couleur)}">
@@ -735,7 +737,7 @@ function formCopyBloc(id){
     start: b.competence_id,
     hint: "Le bloc et tous ses liens sont dupliqués. L'original reste en place.",
     async onSubmit({ competence_id: cid }){
-      const nb = await q(sb.from("blocs").insert({ competence_id: cid, titre: b.titre, ordre: nextOrdre(state.blocs.filter(x => x.competence_id === cid)) }).select().single());
+      const nb = await q(sb.from("blocs").insert({ competence_id: cid, titre: b.titre, masque: !!b.masque, ordre: nextOrdre(state.blocs.filter(x => x.competence_id === cid)) }).select().single());
       const rows = state.liens.filter(l => l.bloc_id === id).map(l => ({ bloc_id: nb.id, titre: l.titre, url: l.url, type: l.type, miniature_url: l.miniature_url, prive: !!l.prive, ordre: l.ordre }));
       if (rows.length) await q(sb.from("liens").insert(rows));
       await refresh();
@@ -987,6 +989,13 @@ const handlers = {
     await q(sb.from("liens").update({ prive: !l.prive }).eq("id", id));
     await refresh();
     toast(l.prive ? "Lien rendu public" : "Lien rendu privé 🔒");
+  },
+  async "toggle-masque-bloc"(id){
+    const b = state.blocs.find(x => x.id === id);
+    if (!b) return;
+    await q(sb.from("blocs").update({ masque: !b.masque }).eq("id", id));
+    await refresh();
+    toast(b.masque ? "Bloc visible par les visiteurs" : "Bloc masqué aux visiteurs 🙈");
   },
   async "toggle-masque"(id){
     const m = state.matieres.find(x => x.id === id);
