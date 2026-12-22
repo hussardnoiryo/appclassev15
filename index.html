@@ -95,6 +95,7 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .bloc-head h4{margin:0;flex:1;font-size:1rem;font-weight:600}
 .grow{flex:1}
 .bloc.is-masque{border-style:dashed;opacity:.65}
+.priv.lie{background:#eef0ff;color:#4a3fd6;border-color:#c5c0fa}
 .leaf-row.is-masque .lt{opacity:.6;font-style:italic}
 .liens{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin-bottom:2px}
 .bloc>.btn{margin-top:10px}
@@ -243,6 +244,11 @@ const EDIT  = { matieres:"edit-mat", sous_matieres:"edit-sous", competences:"edi
 const KEY   = { matieres:"matieres", sous_matieres:"sous", competences:"comps", blocs:"blocs", liens:"liens" };
 
 const state = { matieres:[], sous:[], comps:[], blocs:[], liens:[], props:[], defaults:{}, admin:false, loading:true };
+/* Blocs liés : une « copie liée » est un bloc qui garde sa place propre (compétence, ordre, masquage)
+   mais affiche les liens d'un bloc d'origine (lie_a). Modifier les liens à un endroit les modifie partout. */
+const canon  = b => b.lie_a || b.id;
+const liensDe = b => state.liens.filter(l => l.bloc_id === canon(b));
+const copiesDe = id => state.blocs.filter(x => x.lie_a === id);
 const open = new Set();   // menus déroulés de l'index : "m:<id>", "s:<id>"
 
 /* ---------- utilitaires ---------- */
@@ -325,7 +331,7 @@ function siblings(t, id){
 
 /* ---------- rendu ---------- */
 function ctlHTML(t, id, move = true){
-  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "competences" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette compétence aux visiteurs" data-act="toggle-masque-comp" data-id="${id}">${state.comps.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
+  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "competences" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette compétence aux visiteurs" data-act="toggle-masque-comp" data-id="${id}">${state.comps.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" && state.blocs.find(x => x.id === id)?.lie_a ? `<button class="ic" title="Détacher : en faire un bloc indépendant" aria-label="Détacher ce bloc lié" data-act="detach-bloc" data-id="${id}">⛓️‍💥</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
 }
 
 function renderHeader(){
@@ -368,13 +374,14 @@ function lienHTML(l){
 }
 
 function blocHTML(b){
-  const liens = state.liens.filter(l => l.bloc_id === b.id);
+  const liens = liensDe(b);
   const n = Math.min(liens.length, 3) || 1;
+  const lie = state.admin && (b.lie_a || copiesDe(b.id).length);
   const head = (b.titre || state.admin)
-    ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
+    ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${lie ? `<span class="priv lie" title="Bloc lié : ses liens sont partagés avec ses copies">🔗 Lié</span>` : ""}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
   return `<div class="bloc n${n}${b.masque ? " is-masque" : ""}">${head}
     <div class="liens">${liens.map(lienHTML).join("")}</div>
-    ${state.admin ? `<button class="btn small ghost" data-act="add-lien" data-id="${b.id}">+ Lien</button>` : ""}
+    ${state.admin ? `<button class="btn small ghost" data-act="add-lien" data-id="${canon(b)}">+ Lien</button>` : ""}
   </div>`;
 }
 
@@ -425,7 +432,7 @@ function pageHTML(c){
   const s = state.sous.find(x => x.id === c.sous_matiere_id);
   const m = state.matieres.find(x => x.id === (s ? s.matiere_id : c.matiere_id));
   let blocs = state.blocs.filter(b => b.competence_id === c.id);
-  if (!state.admin) blocs = blocs.filter(b => !b.masque && state.liens.some(l => l.bloc_id === b.id));
+  if (!state.admin) blocs = blocs.filter(b => !b.masque && liensDe(b).length);
   const col = c.couleur_texte ? ` style="color:${safeColor(c.couleur_texte)}"` : "";
   const pfx = c.prefixe ? `<span class="pfx">${esc(c.prefixe)}</span>` : "";
   return `<div class="page" style="--accent:${safeColor(m?.couleur)}">
@@ -467,6 +474,9 @@ function renderSettings(){
       <label class="btn small filebtn">Choisir<input class="vh" type="file" accept="image/*" data-deftype="${o.value}"></label>
       ${u ? `<button class="btn small" data-act="del-default" data-id="${o.value}">Retirer</button>` : ""}
     </div>`; }).join("")}
+    <h3 class="set-h">Stockage des images</h3>
+    <p class="hint">Quand tu supprimes un lien, un bloc ou une compétence, ses images sont supprimées du stockage si plus rien ne les utilise. Ce bouton nettoie celles qui traînent encore (anciennes suppressions, envois abandonnés).</p>
+    <div class="exp"><button class="btn" data-act="clean-storage">🧹 Libérer de la place</button></div>
     <h3 class="set-h">Exporter les données</h3>
     <p class="hint">Télécharge tout le contenu (liens privés compris) : JSON pour une sauvegarde complète, CSV pour l'ouvrir dans un tableur.</p>
     <div class="exp"><button class="btn" data-act="export-json">⬇️ JSON</button><button class="btn" data-act="export-csv">⬇️ CSV</button></div>
@@ -587,7 +597,7 @@ function formBloc(id, compId){
     values: b || {},
     async onSubmit(d){
       const titre = d.titre.trim() || null;
-      if (b) await q(sb.from("blocs").update({ titre }).eq("id", id));
+      if (b){ const c = canon(b); await q(sb.from("blocs").update({ titre }).or(`id.eq.${c},lie_a.eq.${c}`)); }   // le titre est partagé par le groupe de blocs liés
       else await q(sb.from("blocs").insert({ competence_id: cid, titre, ordre: nextOrdre(state.blocs.filter(x => x.competence_id === cid)) }));
       await refresh();
     }
@@ -604,6 +614,38 @@ async function resizeImage(file){
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
   ctx.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h);
   return await new Promise((ok, ko) => cv.toBlob(b => b ? ok(b) : ko(new Error("Image illisible.")), "image/jpeg", 0.85));
+}
+/* ----- Nettoyage du stockage : une image n'est supprimée que si plus aucun lien (ni miniature par défaut) ne l'utilise ----- */
+const BUCKET = "miniatures";
+function thumbPath(url){
+  const pre = sb.storage.from(BUCKET).getPublicUrl("x").data.publicUrl.slice(0, -1);
+  return url && url.startsWith(pre) ? decodeURIComponent(url.slice(pre.length).split(/[?#]/)[0]) : null;   // uniquement les images de NOTRE bucket
+}
+function usedThumbPaths(){
+  return new Set([...state.liens.map(l => l.miniature_url), ...Object.values(state.defaults)].map(thumbPath).filter(Boolean));
+}
+/* À appeler APRÈS refresh() : supprime du stockage les images candidates qui ne sont plus utilisées. Renvoie leur nombre. */
+async function purgeMiniatures(urls){
+  try {
+    const used = usedThumbPaths();
+    const paths = [...new Set(urls.map(thumbPath).filter(p => p && !used.has(p)))];
+    if (!paths.length) return 0;
+    const { error } = await sb.storage.from(BUCKET).remove(paths);
+    return error ? 0 : paths.length;
+  } catch { return 0; }
+}
+/* Miniatures des liens qui vont disparaître avec cet élément (bloc, compétence, sous-matière, matière ou lien) */
+function miniaturesDe(t, id){
+  if (t === "liens") return [state.liens.find(x => x.id === id)?.miniature_url];
+  let comps = [];
+  if (t === "competences") comps = state.comps.filter(c => c.id === id);
+  if (t === "sous_matieres") comps = state.comps.filter(c => c.sous_matiere_id === id);
+  if (t === "matieres"){
+    const sids = state.sous.filter(x => x.matiere_id === id).map(x => x.id);
+    comps = state.comps.filter(c => c.matiere_id === id || sids.includes(c.sous_matiere_id));
+  }
+  const bids = t === "blocs" ? [id] : state.blocs.filter(b => comps.some(c => c.id === b.competence_id)).map(b => b.id);
+  return state.liens.filter(l => bids.includes(l.bloc_id)).map(l => l.miniature_url);
 }
 async function uploadThumb(file, form){
   const box = form.querySelector("[data-upl]"), btn = form.querySelector("[type=submit]");
@@ -632,8 +674,10 @@ async function uploadDefault(type, file){
     const { error } = await sb.storage.from("miniatures").upload(path, blob, { contentType: "image/jpeg" });
     if (error) throw error;
     const { data } = sb.storage.from("miniatures").getPublicUrl(path);
+    const ancienne = state.defaults[type];
     await q(sb.from("miniatures_defaut").upsert({ type, url: data.publicUrl }));
     await refresh();
+    if (ancienne) await purgeMiniatures([ancienne]);
   } catch (ex){
     if (st) st.textContent = "⚠️ " + (ex.message || ex) + " (as-tu lancé migration8.sql ?)";
   }
@@ -692,7 +736,7 @@ function openDestForm({ title, submitLabel = "Copier", fields = [], values = {},
     const cid = el.c.value, opts = [];
     if (cid){
       state.blocs.filter(x => x.competence_id === cid).forEach((x, i) => {
-        const first = state.liens.find(l => l.bloc_id === x.id);
+        const first = liensDe(x)[0];
         opts.push({ value: "b:" + x.id, label: x.titre || `Bloc ${i + 1}${first ? " – " + first.titre : ""}` });
       });
       opts.push({ value: "new", label: "+ nouveau bloc" });
@@ -724,7 +768,7 @@ function openDestForm({ title, submitLabel = "Copier", fields = [], values = {},
 
 // renvoie l'id du bloc visé : un bloc existant (« b:<id> ») ou un nouveau bloc créé dans la compétence
 async function targetBloc(cid, bloc){
-  if (bloc && bloc.startsWith("b:")) return bloc.slice(2);
+  if (bloc && bloc.startsWith("b:")){ const x = state.blocs.find(y => y.id === bloc.slice(2)); return x ? canon(x) : bloc.slice(2); }   // un bloc lié range ses liens dans le bloc d'origine
   const nb = await q(sb.from("blocs").insert({ competence_id: cid, titre: null, ordre: nextOrdre(state.blocs.filter(x => x.competence_id === cid)) }).select().single());
   return nb.id;
 }
@@ -736,10 +780,18 @@ function formCopyBloc(id){
   openDestForm({
     title: "Copier le bloc" + (b.titre ? ` « ${b.titre} »` : ""),
     start: b.competence_id,
-    hint: "Le bloc et tous ses liens sont dupliqués. L'original reste en place.",
-    async onSubmit({ competence_id: cid }){
-      const nb = await q(sb.from("blocs").insert({ competence_id: cid, titre: b.titre, masque: !!b.masque, ordre: nextOrdre(state.blocs.filter(x => x.competence_id === cid)) }).select().single());
-      const rows = state.liens.filter(l => l.bloc_id === id).map(l => ({ bloc_id: nb.id, titre: l.titre, url: l.url, type: l.type, miniature_url: l.miniature_url, prive: !!l.prive, ordre: l.ordre }));
+    fields: [{ name:"mode", label:"Type de copie", type:"select", default:"lie", options: [
+      { value:"lie", label:"🔗 Copie liée (les modifications se voient partout)" },
+      { value:"copie", label:"Copie indépendante (chacun vit sa vie)" }] }],
+    hint: "L'original reste en place. Une copie liée garde sa propre position parmi les autres blocs.",
+    async onSubmit({ competence_id: cid, mode }){
+      const ordre = nextOrdre(state.blocs.filter(x => x.competence_id === cid));
+      if (mode !== "copie"){
+        await q(sb.from("blocs").insert({ competence_id: cid, titre: b.titre, masque: !!b.masque, lie_a: canon(b), ordre }));
+        await refresh(); toast("Bloc lié ajouté 🔗"); return;
+      }
+      const nb = await q(sb.from("blocs").insert({ competence_id: cid, titre: b.titre, masque: !!b.masque, ordre }).select().single());
+      const rows = liensDe(b).map(l => ({ bloc_id: nb.id, titre: l.titre, url: l.url, type: l.type, miniature_url: l.miniature_url, prive: !!l.prive, ordre: l.ordre }));
       if (rows.length) await q(sb.from("liens").insert(rows));
       await refresh();
       toast("Bloc copié ✅");
@@ -790,9 +842,11 @@ function formLien(id, blocId){
         url: normUrl(d.url), titre: d.titre.trim(), type: d.type,
         miniature_url: d.miniature_url.trim() ? normUrl(d.miniature_url) : null
       };
+      const ancienne = l?.miniature_url;
       if (l) await q(sb.from("liens").update(row).eq("id", id));
       else await q(sb.from("liens").insert({ ...row, bloc_id: bid, ordre: nextOrdre(state.liens.filter(x => x.bloc_id === bid)) }));
       await refresh();
+      if (ancienne && ancienne !== row.miniature_url && await purgeMiniatures([ancienne])) toast("Ancienne image supprimée du stockage 🧹");
     }
   });
 }
@@ -907,7 +961,7 @@ function exportJSON(){
   const compOut = c => ({
     repere: c.prefixe || null, masquee: !!c.masque, titre: c.titre, couleur_texte: c.couleur_texte || null,
     blocs: state.blocs.filter(b => b.competence_id === c.id).map(b => ({
-      titre: b.titre || null, liens: state.liens.filter(l => l.bloc_id === b.id).map(lienOut) }))
+      titre: b.titre || null, liens: liensDe(b).map(lienOut) }))
   });
   const data = {
     exporte_le: new Date().toISOString(),
@@ -929,7 +983,7 @@ function exportCSV(){
     const blocs = state.blocs.filter(b => b.competence_id === c.id);
     if (!blocs.length) rows.push([...base, ...blank(6)]);
     blocs.forEach(b => {
-      const ls = state.liens.filter(l => l.bloc_id === b.id);
+      const ls = liensDe(b);
       if (!ls.length) rows.push([...base, b.titre || "", ...blank(5)]);
       ls.forEach(l => rows.push([...base, b.titre || "", l.titre, l.url || "", LABEL[l.type] || l.type, l.prive ? "oui" : "non", l.miniature_url || ""]));
     });
@@ -991,6 +1045,14 @@ const handlers = {
     await refresh();
     toast(l.prive ? "Lien rendu public" : "Lien rendu privé 🔒");
   },
+  async "detach-bloc"(id){
+    const b = state.blocs.find(x => x.id === id); if (!b || !b.lie_a) return;
+    if (!confirm("Détacher ce bloc ? Il garde une copie de ses liens et ne sera plus modifié avec les autres.")) return;
+    const rows = liensDe(b).map(l => ({ bloc_id: id, titre: l.titre, url: l.url, type: l.type, miniature_url: l.miniature_url, prive: !!l.prive, ordre: l.ordre }));
+    if (rows.length) await q(sb.from("liens").insert(rows));
+    await q(sb.from("blocs").update({ lie_a: null }).eq("id", id));
+    await refresh(); toast("Bloc détaché ✅");
+  },
   async "toggle-masque-bloc"(id){
     const b = state.blocs.find(x => x.id === id);
     if (!b) return;
@@ -1013,8 +1075,27 @@ const handlers = {
   },
   top(){ window.scrollTo({ top: 0, behavior: "smooth" }); },
   async "del-default"(type){
+    const ancienne = state.defaults[type];
     await q(sb.from("miniatures_defaut").delete().eq("type", type));
     await refresh();
+    if (ancienne) await purgeMiniatures([ancienne]);
+  },
+  async "clean-storage"(){
+    const all = [];
+    for (let off = 0; ; off += 1000){
+      const { data, error } = await sb.storage.from(BUCKET).list("", { limit: 1000, offset: off });
+      if (error) throw error;
+      all.push(...data.filter(f => f.id));
+      if (data.length < 1000) break;
+    }
+    const used = usedThumbPaths(), inutiles = all.map(f => f.name).filter(n => !used.has(n));
+    if (!inutiles.length){ toast("Rien à nettoyer : toutes les images sont utilisées ✅"); return; }
+    if (!confirm(`${inutiles.length} image(s) ne sont plus utilisées par aucun lien. Les supprimer pour libérer de la place ?`)) return;
+    for (let i = 0; i < inutiles.length; i += 100){
+      const { error } = await sb.storage.from(BUCKET).remove(inutiles.slice(i, i + 100));
+      if (error) throw error;
+    }
+    toast(`${inutiles.length} image(s) supprimée(s) 🧹`);
   },
   "add-menu"(id){ chooseAdd(id); },
   propose(){ formPropose(); },
@@ -1040,9 +1121,14 @@ const handlers = {
     await refresh();
   },
   async del(id, t){
-    if (!confirm(DEL_MSG[t])) return;
+    const bl = t === "blocs" && state.blocs.find(x => x.id === id);
+    const lieMsg = bl && (bl.lie_a || copiesDe(id).length) ? "Ce bloc est lié à d'autres : seule cette place est supprimée, les liens restent dans les autres blocs liés. Continuer ?" : null;
+    if (!confirm(lieMsg || DEL_MSG[t])) return;
+    const minis = miniaturesDe(t, id);   // à relever AVANT la suppression
     await q(sb.from(t).delete().eq("id", id));
     await refresh();
+    const n = await purgeMiniatures(minis);
+    if (n) toast(`${n} image${n > 1 ? "s" : ""} supprimée${n > 1 ? "s" : ""} du stockage 🧹`);
   }
 };
 document.addEventListener("click", async e => {
