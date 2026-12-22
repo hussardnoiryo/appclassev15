@@ -95,6 +95,7 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .bloc-head h4{margin:0;flex:1;font-size:1rem;font-weight:600}
 .grow{flex:1}
 .bloc.is-masque{border-style:dashed;opacity:.65}
+.leaf-row.is-masque .lt{opacity:.6;font-style:italic}
 .liens{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin-bottom:2px}
 .bloc>.btn{margin-top:10px}
 @media(min-width:640px){
@@ -324,7 +325,7 @@ function siblings(t, id){
 
 /* ---------- rendu ---------- */
 function ctlHTML(t, id, move = true){
-  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
+  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "competences" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette compétence aux visiteurs" data-act="toggle-masque-comp" data-id="${id}">${state.comps.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
 }
 
 function renderHeader(){
@@ -383,7 +384,7 @@ const op = k => open.has(k) ? "open" : "";
 function leafHTML(c){
   const col = c.couleur_texte ? ` style="color:${safeColor(c.couleur_texte)}"` : "";
   const pfx = c.prefixe ? `<span class="pfx">${esc(c.prefixe)}</span>` : "";
-  return `<div class="leaf-row"><a class="leaf" href="#/c/${c.id}">${pfx}<span class="lt"${col}>${esc(c.titre)}</span></a>${state.admin ? ctlHTML("competences", c.id) : ""}</div>`;
+  return `<div class="leaf-row${c.masque ? " is-masque" : ""}"><a class="leaf" href="#/c/${c.id}">${pfx}<span class="lt"${col}>${esc(c.titre)}</span>${c.masque && state.admin ? `<span class="priv">🙈 Masquée</span>` : ""}</a>${state.admin ? ctlHTML("competences", c.id) : ""}</div>`;
 }
 
 function sousHTML(s){
@@ -429,7 +430,7 @@ function pageHTML(c){
   const pfx = c.prefixe ? `<span class="pfx">${esc(c.prefixe)}</span>` : "";
   return `<div class="page" style="--accent:${safeColor(m?.couleur)}">
     <div class="crumb"><button class="crumb-b" data-act="goto" data-t="m" data-id="${m?.id ?? ""}">${esc(m?.nom || "")}</button>${s ? ` › <button class="crumb-b" data-act="goto" data-t="s" data-id="${s.id}">${esc(s.nom)}</button>` : ""}</div>
-    <div class="titlebar"><h1 class="ptitle">${pfx}<span${col}>${esc(c.titre)}</span></h1><button class="btn small idx" data-act="collapse">☰ Index</button></div>
+    <div class="titlebar"><h1 class="ptitle">${pfx}<span${col}>${esc(c.titre)}</span>${c.masque && state.admin ? ` <span class="priv">🙈 Masquée</span>` : ""}</h1><button class="btn small idx" data-act="collapse">☰ Index</button></div>
     ${state.admin ? `<div class="padm"><button class="btn small" data-act="add-bloc" data-id="${c.id}">+ Bloc</button>${ctlHTML("competences", c.id, false)}</div>` : ""}
     <div class="blocs">${blocs.map(blocHTML).join("") || `<p class="empty">Aucun lien pour cette compétence.</p>`}</div></div>`;
 }
@@ -904,7 +905,7 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 function exportJSON(){
   const lienOut = l => ({ titre: l.titre, url: l.url, type: l.type, prive: !!l.prive, miniature_url: l.miniature_url || null });
   const compOut = c => ({
-    repere: c.prefixe || null, titre: c.titre, couleur_texte: c.couleur_texte || null,
+    repere: c.prefixe || null, masquee: !!c.masque, titre: c.titre, couleur_texte: c.couleur_texte || null,
     blocs: state.blocs.filter(b => b.competence_id === c.id).map(b => ({
       titre: b.titre || null, liens: state.liens.filter(l => l.bloc_id === b.id).map(lienOut) }))
   });
@@ -996,6 +997,12 @@ const handlers = {
     await q(sb.from("blocs").update({ masque: !b.masque }).eq("id", id));
     await refresh();
     toast(b.masque ? "Bloc visible par les visiteurs" : "Bloc masqué aux visiteurs 🙈");
+  },
+  async "toggle-masque-comp"(id){
+    const c = state.comps.find(x => x.id === id); if (!c) return;
+    await q(sb.from("competences").update({ masque: !c.masque }).eq("id", id));
+    await refresh();
+    toast(c.masque ? "Compétence visible par les visiteurs" : "Compétence masquée aux visiteurs 🙈");
   },
   async "toggle-masque"(id){
     const m = state.matieres.find(x => x.id === id);
