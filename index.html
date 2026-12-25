@@ -95,6 +95,18 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .bloc-head h4{margin:0;flex:1;font-size:1rem;font-weight:600}
 .grow{flex:1}
 .bloc.is-masque{border-style:dashed;opacity:.65}
+.search{position:relative;margin:0 0 12px}
+.search input{width:100%;padding:12px 14px 12px 40px;border:1px solid var(--line);border-radius:999px;font:inherit;background:#fff;box-shadow:0 1px 6px rgba(80,60,200,.08)}
+.search input:focus{outline:2px solid #6d5efc55;border-color:#6d5efc}
+.s-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none}
+.res{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.res-i{display:grid;grid-template-columns:1fr;gap:1px;text-align:left;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;cursor:pointer}
+.res-i:hover,.res-i:focus-visible{border-color:#6d5efc;background:#f5f3ff}
+.res-k{font-size:.72rem;color:var(--muted);font-weight:600}
+.res-t{font-weight:600}.res-t em{font-weight:400;color:var(--muted);font-style:normal}
+.res-p{font-size:.78rem;color:var(--muted)}
+.bloc.flash{animation:flash 2.4s ease}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px #ffb84d,0 0 18px #ffb84d}100%{box-shadow:none}}
 .priv.lie{background:#eef0ff;color:#4a3fd6;border-color:#c5c0fa}
 .leaf-row.is-masque .lt{opacity:.6;font-style:italic}
 .liens{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin-bottom:2px}
@@ -379,7 +391,7 @@ function blocHTML(b){
   const lie = state.admin && (b.lie_a || copiesDe(b.id).length);
   const head = (b.titre || state.admin)
     ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${lie ? `<span class="priv lie" title="Bloc lié : ses liens sont partagés avec ses copies">🔗 Lié</span>` : ""}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
-  return `<div class="bloc n${n}${b.masque ? " is-masque" : ""}">${head}
+  return `<div class="bloc n${n}${b.masque ? " is-masque" : ""}" id="bloc-${b.id}">${head}
     <div class="liens">${liens.map(lienHTML).join("")}</div>
     ${state.admin ? `<button class="btn small ghost" data-act="add-lien" data-id="${canon(b)}">+ Lien</button>` : ""}
   </div>`;
@@ -417,13 +429,54 @@ function matHTML(m){
   </details>`;
 }
 
+/* ----- Recherche : compétences, blocs (par titre ou par titre de lien). Le visiteur ne reçoit déjà pas les éléments masqués
+   (règles de la base) ; on les écarte aussi ici par sécurité. ----- */
+let rechQ = "";
+const norm = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function chemin(c){
+  const sm = state.sous.find(x => x.id === c.sous_matiere_id);
+  const m = state.matieres.find(x => x.id === (sm ? sm.matiere_id : c.matiere_id));
+  return { m, sm };
+}
+function rechercheHTML(qs){
+  const mots = norm(qs).split(/\s+/).filter(Boolean);
+  if (!mots.length || norm(qs).length < 2) return "";
+  const tous = txt => { const h = norm(txt); return mots.every(w => h.includes(w)); };
+  const visible = c => state.admin || (!c.masque && !chemin(c).m?.masque);
+  const res = [];
+  for (const c of state.comps){
+    if (!visible(c)) continue;
+    const { m, sm } = chemin(c);
+    if (tous((c.prefixe || "") + " " + c.titre)) res.push({ type:"c", c, m, sm, act:`data-act="goto-comp" data-id="${c.id}"`, titre:(c.prefixe ? c.prefixe + " " : "") + c.titre, masque: c.masque });
+  }
+  for (const b of state.blocs){
+    const c = state.comps.find(x => x.id === b.competence_id);
+    if (!c || !visible(c) || (!state.admin && b.masque)) continue;
+    const liens = liensDe(b);
+    if (!state.admin && !liens.length) continue;
+    const hit = tous(b.titre) ? null : liens.find(l => tous(l.titre));
+    if (!tous(b.titre) && !hit) continue;
+    const { m, sm } = chemin(c);
+    res.push({ type:"b", c, m, sm, act:`data-act="goto-bloc" data-id="${b.id}"`, titre: b.titre || "Bloc sans titre", extra: hit ? "lien : " + hit.titre : "", masque: b.masque || c.masque });
+  }
+  if (!res.length) return `<p class="empty">Aucun résultat pour « ${esc(qs.trim())} ».</p>`;
+  const MAX = 30;
+  return `<div class="res">${res.slice(0, MAX).map(r => `<button class="res-i" ${r.act}>
+      <span class="res-k">${r.type === "c" ? "📘 Compétence" : "🧩 Bloc"}</span>
+      <span class="res-t">${esc(r.titre)}${r.extra ? ` <em>(${esc(r.extra)})</em>` : ""}${r.masque && state.admin ? ` <span class="priv">🙈</span>` : ""}</span>
+      <span class="res-p">${esc([r.m?.nom, r.sm?.nom].filter(Boolean).join(" › "))}${r.type === "b" ? " › " + esc((r.c.prefixe ? r.c.prefixe + " " : "") + r.c.titre) : ""}</span>
+    </button>`).join("")}${res.length > MAX ? `<p class="empty">… et ${res.length - MAX} autres : précise ta recherche.</p>` : ""}</div>`;
+}
+
 function indexHTML(){
   if (!state.matieres.length){
     return state.admin
       ? `<p class="empty">Aucune matière pour l'instant. Ouvre « ⚙️ Paramètres » pour créer tes matières et sous-matières.</p>`
       : `<p class="empty">Aucune ressource pour l'instant.</p>`;
   }
-  return `<div class="menu">${state.matieres.map(matHTML).join("")}</div>`
+  return `<div class="search"><span class="s-ico" aria-hidden="true">🔍</span><input id="rech" type="search" placeholder="Rechercher une compétence, un bloc, un lien…" value="${esc(rechQ)}" autocomplete="off" enterkeyhint="search" aria-label="Rechercher"></div>
+    <div id="rech-res">${rechercheHTML(rechQ)}</div>
+    <div class="menu">${state.matieres.map(matHTML).join("")}</div>`
     + (state.admin ? "" : `<p class="propose"><button class="btn" data-act="propose">💡 Proposer un lien</button></p>`);
 }
 
@@ -1060,6 +1113,11 @@ const handlers = {
     await refresh();
     toast(b.masque ? "Bloc visible par les visiteurs" : "Bloc masqué aux visiteurs 🙈");
   },
+  "goto-comp"(id){ location.hash = "#/c/" + id; },
+  "goto-bloc"(id){
+    const b = state.blocs.find(x => x.id === id); if (!b) return;
+    pendingBloc = id; location.hash = "#/c/" + b.competence_id;
+  },
   async "toggle-masque-comp"(id){
     const c = state.comps.find(x => x.id === id); if (!c) return;
     await q(sb.from("competences").update({ masque: !c.masque }).eq("id", id));
@@ -1163,7 +1221,20 @@ document.addEventListener("toggle", e => {
   } else open.delete(k);
 }, true);
 // changement de page (index <-> compétence), y compris avec le bouton « retour » du navigateur
-window.addEventListener("hashchange", () => { render(); window.scrollTo({ top: 0 }); });
+let pendingBloc = null;
+window.addEventListener("hashchange", () => {
+  render(); window.scrollTo({ top: 0 });
+  if (pendingBloc){   // arrivée depuis la recherche : on amène le bloc à l'écran et on le met en évidence
+    const el = document.getElementById("bloc-" + pendingBloc); pendingBloc = null;
+    if (el){ el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2500); }
+  }
+});
+// saisie dans le champ de recherche : on ne remplace que la liste de résultats (le clavier reste ouvert)
+document.addEventListener("input", e => {
+  if (e.target.id !== "rech") return;
+  rechQ = e.target.value;
+  $("#rech-res").innerHTML = rechercheHTML(rechQ);
+});
 
 // le bouton « remonter » n'apparaît qu'après avoir un peu défilé
 window.addEventListener("scroll", () => $("#totop").classList.toggle("show", window.scrollY > 400), { passive: true });
