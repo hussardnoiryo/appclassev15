@@ -88,11 +88,13 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .padm{margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
 
 /* Les blocs s'adaptent au nombre de liens : 1 lien = 1 colonne, 2 liens = 2 colonnes, 3 et plus = pleine largeur */
-.blocs{display:grid;grid-template-columns:1fr;gap:16px;grid-auto-flow:dense}
+.blocs{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;grid-auto-flow:dense}
 .blocs>.empty{grid-column:1/-1}
-.bloc{--cols:1;background:#fff;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--r);padding:14px;align-self:start;box-shadow:var(--shadow)}
-.bloc-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.bloc-head h4{margin:0;flex:1;font-size:1rem;font-weight:600}
+.bloc{min-width:0;--cols:1;background:#fff;border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--r);padding:14px;align-self:start;box-shadow:var(--shadow)}
+.bloc-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:10px}
+.bloc-head h4{margin:0;flex:1 0 100%;min-width:0;font-size:1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* titre sur une seule ligne, boutons dessous */
+.bloc-head .grow{display:none}
+.bloc-head .ctl{margin-left:auto}
 .grow{flex:1}
 .bloc.is-masque{border-style:dashed;opacity:.65}
 .search{position:relative;margin:0 0 12px}
@@ -112,11 +114,11 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .liens{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:12px;margin-bottom:2px}
 .bloc>.btn{margin-top:10px}
 @media(min-width:640px){
-  .blocs{grid-template-columns:repeat(2,1fr)}
+  .blocs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bloc.n2,.bloc.n3{grid-column:span 2;--cols:2}
 }
 @media(min-width:1000px){
-  .blocs{grid-template-columns:repeat(3,1fr)}
+  .blocs{grid-template-columns:repeat(3,minmax(0,1fr))}
   .bloc.n3{grid-column:span 3;--cols:3}
 }
 
@@ -145,6 +147,7 @@ header.top .actions{cursor:default;flex:none;flex-wrap:nowrap;gap:6px}
 .badge.autre{background:#0f9e82;color:#fff}
 
 .ctl{display:inline-flex;gap:4px;align-items:center}
+.pos{height:28px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:.85rem;font-weight:600;padding:0 4px;cursor:pointer}
 .ic{border:1px solid var(--line);background:#fff;border-radius:9px;width:28px;height:28px;display:grid;place-items:center;color:var(--muted);padding:0;line-height:1}
 .ic:hover{color:var(--ink);border-color:#cfc9f5;background:#f7f5ff}
 .ic.danger:hover{color:#d92d4f;border-color:#f6b4c1}
@@ -343,7 +346,11 @@ function siblings(t, id){
 
 /* ---------- rendu ---------- */
 function ctlHTML(t, id, move = true){
-  return `<span class="ctl">${move ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "competences" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette compétence aux visiteurs" data-act="toggle-masque-comp" data-id="${id}">${state.comps.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" && state.blocs.find(x => x.id === id)?.lie_a ? `<button class="ic" title="Détacher : en faire un bloc indépendant" aria-label="Détacher ce bloc lié" data-act="detach-bloc" data-id="${id}">⛓️‍💥</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
+  const posSel = (move && t === "blocs") ? (() => {
+    const sib = siblings("blocs", id), i = sib.findIndex(x => x.id === id);
+    return sib.length > 1 ? `<select class="pos" data-pos="${id}" title="Position du bloc" aria-label="Position du bloc parmi les autres">${sib.map((_, k) => `<option value="${k + 1}" ${k === i ? "selected" : ""}>${k + 1}</option>`).join("")}</select>` : "";
+  })() : "";
+  return `<span class="ctl">${posSel}${move && t !== "blocs" ? `<button class="ic" title="Monter" aria-label="Monter" data-act="move" data-t="${t}" data-id="${id}" data-dir="-1">↑</button><button class="ic" title="Descendre" aria-label="Descendre" data-act="move" data-t="${t}" data-id="${id}" data-dir="1">↓</button>` : ""}${t === "matieres" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette matière aux visiteurs" data-act="toggle-masque" data-id="${id}">${state.matieres.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "competences" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher cette compétence aux visiteurs" data-act="toggle-masque-comp" data-id="${id}">${state.comps.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "liens" ? `<button class="ic" title="Copier dans un autre bloc" aria-label="Copier ce lien dans un autre bloc" data-act="copy-lien" data-id="${id}">⧉</button>` : ""}${t === "liens" ? `<button class="ic" title="Rendre privé / public" aria-label="Rendre ce lien privé ou public" data-act="toggle-prive" data-id="${id}">${state.liens.find(x => x.id === id)?.prive ? "🔒" : "🔓"}</button>` : ""}${t === "blocs" ? `<button class="ic" title="Masquer / afficher aux visiteurs" aria-label="Masquer ou afficher ce bloc aux visiteurs" data-act="toggle-masque-bloc" data-id="${id}">${state.blocs.find(x => x.id === id)?.masque ? "🙈" : "👁️"}</button>` : ""}${t === "blocs" && state.blocs.find(x => x.id === id)?.lie_a ? `<button class="ic" title="Détacher : en faire un bloc indépendant" aria-label="Détacher ce bloc lié" data-act="detach-bloc" data-id="${id}">⛓️‍💥</button>` : ""}${t === "blocs" ? `<button class="ic" title="Copier dans une autre compétence" aria-label="Copier dans une autre compétence" data-act="copy-bloc" data-id="${id}">⧉</button>` : ""}<button class="ic" title="Modifier" aria-label="Modifier" data-act="${EDIT[t]}" data-id="${id}">✎</button><button class="ic danger" title="Supprimer" aria-label="Supprimer" data-act="del" data-t="${t}" data-id="${id}">✕</button></span>`;
 }
 
 function renderHeader(){
@@ -390,7 +397,7 @@ function blocHTML(b){
   const n = Math.min(liens.length, 3) || 1;
   const lie = state.admin && (b.lie_a || copiesDe(b.id).length);
   const head = (b.titre || state.admin)
-    ? `<div class="bloc-head">${b.titre ? `<h4>${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${lie ? `<span class="priv lie" title="Bloc lié : ses liens sont partagés avec ses copies">🔗 Lié</span>` : ""}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
+    ? `<div class="bloc-head">${b.titre ? `<h4 title="${esc(b.titre)}">${esc(b.titre)}</h4>` : `<span class="grow"></span>`}${lie ? `<span class="priv lie" title="Bloc lié : ses liens sont partagés avec ses copies">🔗 Lié</span>` : ""}${b.masque && state.admin ? `<span class="priv">🙈 Masqué</span>` : ""}${state.admin ? ctlHTML("blocs", b.id) : ""}</div>` : "";
   return `<div class="bloc n${n}${b.masque ? " is-masque" : ""}" id="bloc-${b.id}">${head}
     <div class="liens">${liens.map(lienHTML).join("")}</div>
     ${state.admin ? `<button class="btn small ghost" data-act="add-lien" data-id="${canon(b)}">+ Lien</button>` : ""}
@@ -449,22 +456,17 @@ function rechercheHTML(qs){
     const { m, sm } = chemin(c);
     if (tous((c.prefixe || "") + " " + c.titre)) res.push({ type:"c", c, m, sm, act:`data-act="goto-comp" data-id="${c.id}"`, titre:(c.prefixe ? c.prefixe + " " : "") + c.titre, masque: c.masque });
   }
-  for (const b of state.blocs){
-    const c = state.comps.find(x => x.id === b.competence_id);
-    if (!c || !visible(c) || (!state.admin && b.masque)) continue;
-    const liens = liensDe(b);
-    if (!state.admin && !liens.length) continue;
-    const hit = tous(b.titre) ? null : liens.find(l => tous(l.titre));
-    if (!tous(b.titre) && !hit) continue;
-    const { m, sm } = chemin(c);
-    res.push({ type:"b", c, m, sm, act:`data-act="goto-bloc" data-id="${b.id}"`, titre: b.titre || "Bloc sans titre", extra: hit ? "lien : " + hit.titre : "", masque: b.masque || c.masque });
+  for (const sm of state.sous){
+    const m = state.matieres.find(x => x.id === sm.matiere_id);
+    if (!m || (!state.admin && m.masque)) continue;
+    if (tous(sm.nom)) res.push({ type:"s", m, sm, act:`data-act="goto-sous" data-id="${sm.id}"`, titre: sm.nom, masque: m.masque });
   }
   if (!res.length) return `<p class="empty">Aucun résultat pour « ${esc(qs.trim())} ».</p>`;
   const MAX = 30;
   return `<div class="res">${res.slice(0, MAX).map(r => `<button class="res-i" ${r.act}>
-      <span class="res-k">${r.type === "c" ? "📘 Compétence" : "🧩 Bloc"}</span>
-      <span class="res-t">${esc(r.titre)}${r.extra ? ` <em>(${esc(r.extra)})</em>` : ""}${r.masque && state.admin ? ` <span class="priv">🙈</span>` : ""}</span>
-      <span class="res-p">${esc([r.m?.nom, r.sm?.nom].filter(Boolean).join(" › "))}${r.type === "b" ? " › " + esc((r.c.prefixe ? r.c.prefixe + " " : "") + r.c.titre) : ""}</span>
+      <span class="res-k">${r.type === "c" ? "📘 Compétence" : "📂 Sous-matière"}</span>
+      <span class="res-t">${esc(r.titre)}${r.masque && state.admin ? ` <span class="priv">🙈</span>` : ""}</span>
+      <span class="res-p">${esc(r.type === "s" ? (r.m?.nom || "") : [r.m?.nom, r.sm?.nom].filter(Boolean).join(" › "))}</span>
     </button>`).join("")}${res.length > MAX ? `<p class="empty">… et ${res.length - MAX} autres : précise ta recherche.</p>` : ""}</div>`;
 }
 
@@ -474,7 +476,7 @@ function indexHTML(){
       ? `<p class="empty">Aucune matière pour l'instant. Ouvre « ⚙️ Paramètres » pour créer tes matières et sous-matières.</p>`
       : `<p class="empty">Aucune ressource pour l'instant.</p>`;
   }
-  return `<div class="search"><span class="s-ico" aria-hidden="true">🔍</span><input id="rech" type="search" placeholder="Rechercher une compétence, un bloc, un lien…" value="${esc(rechQ)}" autocomplete="off" enterkeyhint="search" aria-label="Rechercher"></div>
+  return `<div class="search"><span class="s-ico" aria-hidden="true">🔍</span><input id="rech" type="search" placeholder="Rechercher une compétence ou une sous-matière…" value="${esc(rechQ)}" autocomplete="off" enterkeyhint="search" aria-label="Rechercher"></div>
     <div id="rech-res">${rechercheHTML(rechQ)}</div>
     <div class="menu">${state.matieres.map(matHTML).join("")}</div>`
     + (state.admin ? "" : `<p class="propose"><button class="btn" data-act="propose">💡 Proposer un lien</button></p>`);
@@ -1114,9 +1116,11 @@ const handlers = {
     toast(b.masque ? "Bloc visible par les visiteurs" : "Bloc masqué aux visiteurs 🙈");
   },
   "goto-comp"(id){ location.hash = "#/c/" + id; },
-  "goto-bloc"(id){
-    const b = state.blocs.find(x => x.id === id); if (!b) return;
-    pendingBloc = id; location.hash = "#/c/" + b.competence_id;
+  "goto-sous"(id){   // ouvre la matière et la sous-matière dans l'index, et les amène à l'écran
+    const sm = state.sous.find(x => x.id === id); if (!sm) return;
+    open.clear(); open.add("m:" + sm.matiere_id); open.add("s:" + id);
+    rechQ = ""; location.hash = ""; render();
+    document.querySelector(`details[data-k="s:${id}"]`)?.scrollIntoView({ block: "center" });
   },
   async "toggle-masque-comp"(id){
     const c = state.comps.find(x => x.id === id); if (!c) return;
@@ -1178,6 +1182,15 @@ const handlers = {
     await Promise.all(arr.map((x, k) => x.ordre === k ? null : q(sb.from(t).update({ ordre: k }).eq("id", x.id))));
     await refresh();
   },
+  async place(id, pos){   // met le bloc à la place n°pos : il s'insère juste après le bloc n°pos-1, les suivants descendent
+    const arr = siblings("blocs", id).slice();
+    const i = arr.findIndex(x => x.id === id), k = Math.min(Math.max(Number(pos) - 1, 0), arr.length - 1);
+    if (i < 0 || i === k) return;
+    const [it] = arr.splice(i, 1); arr.splice(k, 0, it);
+    await Promise.all(arr.map((x, n) => x.ordre === n ? null : q(sb.from("blocs").update({ ordre: n }).eq("id", x.id))));
+    await refresh();
+    toast(`Bloc placé en position ${k + 1}`);
+  },
   async del(id, t){
     const bl = t === "blocs" && state.blocs.find(x => x.id === id);
     const lieMsg = bl && (bl.lie_a || copiesDe(id).length) ? "Ce bloc est lié à d'autres : seule cette place est supprimée, les liens restent dans les autres blocs liés. Continuer ?" : null;
@@ -1196,6 +1209,12 @@ document.addEventListener("click", async e => {
   const { act, id, t, dir } = b.dataset;
   try { await handlers[act]?.(id, t, dir); }
   catch (err){ notify(err.message || String(err)); }
+});
+document.addEventListener("change", async e => {
+  const sel = e.target.closest?.("select[data-pos]");
+  if (!sel) return;
+  try { await handlers.place(sel.dataset.pos, sel.value); }
+  catch (err){ notify(err.message || String(err)); await refresh(); }
 });
 // le titre du bandeau est focalisable : Entrée / Espace = revenir à l'index
 document.addEventListener("keydown", e => {
@@ -1221,14 +1240,7 @@ document.addEventListener("toggle", e => {
   } else open.delete(k);
 }, true);
 // changement de page (index <-> compétence), y compris avec le bouton « retour » du navigateur
-let pendingBloc = null;
-window.addEventListener("hashchange", () => {
-  render(); window.scrollTo({ top: 0 });
-  if (pendingBloc){   // arrivée depuis la recherche : on amène le bloc à l'écran et on le met en évidence
-    const el = document.getElementById("bloc-" + pendingBloc); pendingBloc = null;
-    if (el){ el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2500); }
-  }
-});
+window.addEventListener("hashchange", () => { render(); window.scrollTo({ top: 0 }); });
 // saisie dans le champ de recherche : on ne remplace que la liste de résultats (le clavier reste ouvert)
 document.addEventListener("input", e => {
   if (e.target.id !== "rech") return;
